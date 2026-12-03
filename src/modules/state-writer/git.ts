@@ -76,7 +76,7 @@ export class GitService {
       await this.raw(["fetch", "--depth", "1", "--filter=blob:none", "origin", branch]);
       await this.raw(["reset", "FETCH_HEAD"]);
     } catch {
-      log.info("No existing remote history — first push");
+      log.info("No existing remote history - first push");
     }
   }
 

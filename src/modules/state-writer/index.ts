@@ -9,7 +9,7 @@ import { findLatestWorkspace } from "#src/utils/workspace.js";
 import { readGist, saveGist } from "#src/modules/opengist/index.js";
 import { GitService } from "./git.js";
 
-// TEMP: unpatched debug branch — remove with TEMP_SHOULD_PUSH_TO_UNPATCHED_BRANCH
+// TEMP: unpatched debug branch - remove with TEMP_SHOULD_PUSH_TO_UNPATCHED_BRANCH
 const TEMP_SHOULD_PUSH_TO_UNPATCHED_BRANCH = process.env["TEMP_SHOULD_PUSH_TO_UNPATCHED_BRANCH"] === "true";
 
 const log = logger.child({ module: "state-writer" });
@@ -41,12 +41,12 @@ export const stateWriter: StepHandler = async (ctx) => {
   const git = new GitService(sourcePath, token);
   const result = await git.pushToBranch(remote, "main", commitMessage(version));
 
-  // TEMP: unpatched debug branch — remove with TEMP_SHOULD_PUSH_TO_UNPATCHED_BRANCH
+  // TEMP: unpatched debug branch - remove with TEMP_SHOULD_PUSH_TO_UNPATCHED_BRANCH
   if (TEMP_SHOULD_PUSH_TO_UNPATCHED_BRANCH) {
     try {
       const unpatchedPath = join(dirname(sourcePath), "src-unpatched");
       if (!existsSync(unpatchedPath)) {
-        log.warn("src-unpatched not found — skipping unpatched branch push");
+        log.warn("src-unpatched not found - skipping unpatched branch push");
       } else {
         log.info("Pushing unpatched tree to Wumpus-Central/discord-mobile-datamining (branch: unpatched)");
         const unpatchedGit = new GitService(unpatchedPath, token);
@@ -54,16 +54,16 @@ export const stateWriter: StepHandler = async (ctx) => {
         log.info(
           unpatchedResult.hasChanges
             ? "Pushed unpatched tree to origin/unpatched"
-            : "No unpatched changes — branch up to date",
+            : "No unpatched changes - branch up to date",
         );
       }
     } catch (err) {
-      log.error(err, "Unpatched branch push failed — continuing");
+      log.error(err, "Unpatched branch push failed - continuing");
     }
   }
 
   if (!result.hasChanges) {
-    log.info("No changes to commit — skipping push");
+    log.info("No changes to commit - skipping push");
     return ctx;
   }
 

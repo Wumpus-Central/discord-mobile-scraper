@@ -10,7 +10,8 @@ export interface ChangesField {
 }
 
 function formatChange(change: ExperimentChange, prefix: "+" | "-"): string {
-  return `${prefix} ${change.id} (${change.kind}, ${change.type})`;
+  const kind = change.kind === "?" ? "" : `, ${change.kind}`;
+  return `${prefix} ${change.id} (${change.type}${kind})`;
 }
 
 export function buildChangesField(diff: ExperimentsDiff): ChangesField | null {
