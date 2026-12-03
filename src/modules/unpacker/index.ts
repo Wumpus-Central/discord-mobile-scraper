@@ -12,7 +12,7 @@ export const unpacker: StepHandler = async (ctx) => {
   const apkPath = ctx.state["apkPath"] as string | undefined;
 
   if (!apkPath) {
-    throw new Error("No apkPath in context — run scraper first");
+    throw new Error("No apkPath in context - run scraper first");
   }
 
   const entries = await readdir(apkPath);
@@ -36,7 +36,7 @@ export const unpacker: StepHandler = async (ctx) => {
 
   ctx.state = { ...ctx.state, unpackedPath };
 
-  log.info(`Unpacker complete — extracted to ${unpackedPath}`);
+  log.info(`Unpacker complete - extracted to ${unpackedPath}`);
 
   return ctx;
 };

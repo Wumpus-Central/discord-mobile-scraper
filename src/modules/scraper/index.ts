@@ -41,7 +41,7 @@ export const scraper: StepHandler = async (ctx) => {
 
   ctx.state = { ...ctx.state, apkPath: workspace };
 
-  log.info(`Scraper complete — APKs in ${workspace}`);
+  log.info(`Scraper complete - APKs in ${workspace}`);
 
   return ctx;
 };

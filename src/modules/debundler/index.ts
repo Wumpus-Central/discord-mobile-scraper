@@ -46,7 +46,7 @@ export const debundler: StepHandler = async (ctx) => {
     },
   };
 
-  log.info(`Debundler complete — source tree at ${sourceTree}`);
+  log.info(`Debundler complete - source tree at ${sourceTree}`);
 
   return ctx;
 };

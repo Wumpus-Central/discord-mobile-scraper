@@ -1,7 +1,7 @@
 import { logger } from "#src/logger.js";
 import type { StepHandler } from "#src/pipeline.js";
 import type { ParsedVersion } from "#src/utils/discord-version.js";
-import type { ExperimentsDiff } from "#src/utils/experiments.js";
+import type { ExperimentCounts, ExperimentsDiff } from "#src/utils/experiments.js";
 import { EmbedBuilder, executeWebhook } from "#src/modules/discord/index.js";
 import { buildChangesField } from "./changes-field.js";
 
@@ -15,11 +15,6 @@ interface Stats {
   bundleSize: number;
 }
 
-interface ExperimentsCount {
-  old: number;
-  apex: number;
-}
-
 function formatMB(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
 }
@@ -28,11 +23,11 @@ export const discordNotifier: StepHandler = async (ctx) => {
   const version = ctx.state["version"] as ParsedVersion | undefined;
   const stats = ctx.state["stats"] as Stats | undefined;
   const sourceCommit = ctx.state["sourceCommit"] as string | null | undefined;
-  const experimentsCount = ctx.state["experimentsCount"] as ExperimentsCount | undefined;
+  const experimentsCount = ctx.state["experimentsCount"] as ExperimentCounts | undefined;
   const experimentsDiff = ctx.state["experimentsDiff"] as ExperimentsDiff | undefined;
 
   if (!version || !stats || !sourceCommit) {
-    log.info("Skipping notification — missing version, stats or commit");
+    log.info("Skipping notification - missing version, stats or commit");
     return ctx;
   }
 
@@ -47,7 +42,15 @@ export const discordNotifier: StepHandler = async (ctx) => {
     .addField("Bundle size", formatMB(stats.bundleSize), true);
 
   if (experimentsCount) {
-    embed.addField("Experiments", `**${experimentsCount.apex}** apex · **${experimentsCount.old}** legacy`, true);
+    const parts = [
+      `**${experimentsCount.total}** total`,
+      `${experimentsCount.apex} apex`,
+      `${experimentsCount.legacy} legacy`,
+    ];
+    if (experimentsCount.native > 0) parts.push(`${experimentsCount.native} native`);
+    if (experimentsCount.settings > 0) parts.push(`${experimentsCount.settings} settings`);
+
+    embed.addField("Experiments", parts.join(" · "), true);
   }
 
   if (experimentsDiff) {

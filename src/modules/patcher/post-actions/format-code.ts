@@ -24,12 +24,12 @@ const DIAGNOSTIC_HEADER_RE = /^(.+?):\d+:\d+ \w+ ━+$/gm;
 
 export const formatCode: PostAction = async (_sourceDir, changedFiles) => {
   if (changedFiles.length === 0) {
-    log.info("No changed files — skipping formatting");
+    log.info("No changed files - skipping formatting");
     return;
   }
 
   if (!existsSync(BIOME_BIN)) {
-    throw new Error(`Biome binary not found at ${BIOME_BIN} — run npm run setup`);
+    throw new Error(`Biome binary not found at ${BIOME_BIN} - run npm run setup`);
   }
 
   log.info({ files: changedFiles.length }, "Formatting with Biome");
@@ -65,7 +65,7 @@ function formatChunk(paths: string[]): Promise<string> {
       ["format", "--write", ...paths],
       { cwd: process.cwd(), maxBuffer: 16 * 1024 * 1024 },
       (err, _stdout, stderr) => {
-        // Exit code 1 = diagnostics (some files could not be formatted) — not fatal.
+        // Exit code 1 = diagnostics (some files could not be formatted) - not fatal.
         const code = (err as NodeJS.ErrnoException | null)?.code;
         if (err && String(code) !== "1") {
           reject(err);
