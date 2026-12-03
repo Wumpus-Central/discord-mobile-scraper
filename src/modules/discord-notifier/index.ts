@@ -42,15 +42,16 @@ export const discordNotifier: StepHandler = async (ctx) => {
     .addField("Bundle size", formatMB(stats.bundleSize), true);
 
   if (experimentsCount) {
-    const parts = [
-      `**${experimentsCount.total}** total`,
-      `${experimentsCount.apex} apex`,
-      `${experimentsCount.legacy} legacy`,
-    ];
-    if (experimentsCount.native > 0) parts.push(`${experimentsCount.native} native`);
-    if (experimentsCount.settings > 0) parts.push(`${experimentsCount.settings} settings`);
-
-    embed.addField("Experiments", parts.join(" · "), true);
+    embed.addField("Experiments", `**${experimentsCount.total}**`, true);
+    embed.addField(
+      "\u200b",
+      [
+        `* ${experimentsCount.apex} apex`,
+        `* ${experimentsCount.legacy} legacy`,
+        `* ${experimentsCount.native} native`,
+        `* ${experimentsCount.settings} settings`,
+      ].join("\n"),
+    );
   }
 
   if (experimentsDiff) {
