@@ -1,10 +1,6 @@
-import { buildDetectedExperiment, experimentRecordScore } from "./build.js";
-import {
-  extractBalanced,
-  isLikelyExperimentId,
-  parseObjectLiteral,
-  type ParsedObjectLiteral,
-} from "./object-literal.js";
+import { mergeCandidate } from "./candidate-selection.js";
+import { buildJsExperiment } from "./experiment-record.js";
+import { extractBalanced, parseObjectLiteral, type ParsedObjectLiteral } from "./object-literal.js";
 import type { DetectedExperiment } from "./types.js";
 
 interface Assignment {
@@ -45,14 +41,10 @@ function collectAssignments(text: string): Assignment[] {
 function resolveIdentifier(assignments: Assignment[], name: string, position: number): Assignment | null {
   let nearest: Assignment | null = null;
 
-  for (const assignment of assignments) {
-    if (assignment.position >= position) break;
-    if (assignment.name === name) nearest = assignment;
-  }
-
   for (let index = assignments.length - 1; index >= 0; index--) {
     const assignment = assignments[index];
     if (!assignment || assignment.position >= position || assignment.name !== name) continue;
+    nearest ??= assignment;
     if (assignment.id) return assignment;
   }
 
@@ -162,13 +154,8 @@ export function detectCallExperiments(text: string, file: string): DetectedExper
 
     if (!literal || !parsed) continue;
 
-    const candidate = buildDetectedExperiment(literal, parsed, file, "call");
-    if (!candidate || !isLikelyExperimentId(candidate.id)) continue;
-
-    const existing = detected.get(candidate.id);
-    if (!existing || experimentRecordScore(candidate.record) > experimentRecordScore(existing.record)) {
-      detected.set(candidate.id, candidate);
-    }
+    const candidate = buildJsExperiment(literal, parsed, file, "call");
+    if (candidate) mergeCandidate(detected, candidate, "file");
   }
 
   return [...detected.values()];

@@ -3,52 +3,20 @@ import { join } from "node:path";
 
 import { logger } from "#src/logger.js";
 import type { ExperimentCounts, ExperimentRecord, ExperimentsFile } from "#src/utils/experiments.js";
-import { experimentRecordScore } from "./build.js";
 import { detectCallExperiments } from "./calls.js";
+import { mergeCandidate } from "./candidate-selection.js";
+import { EXPERIMENT_ID_RE, isLikelyExperimentId } from "./experiment-id.js";
 import { detectNativeExperiments } from "./native.js";
-import { EXPERIMENT_ID_RE, isLikelyExperimentId } from "./object-literal.js";
 import { detectSettingsExperiments } from "./settings.js";
 import { listSourceFiles } from "./source-files.js";
 import { detectStructuralExperiments } from "./structural.js";
-import type { DetectedExperiment, DetectionOptions, DetectionResult, ExperimentSource } from "./types.js";
+import type { DetectedExperiment, DetectionOptions, DetectionResult } from "./types.js";
 
 export type { DetectedExperiment, DetectionOptions, DetectionResult, ExperimentSource } from "./types.js";
-
-/**
- * Multi-strategy experiment detector for decompiled Discord bundles.
- *
- * Strategies, in merge priority order:
- * 1. structural object scan: experiment-shaped objects, independent of call syntax;
- * 2. call-site scan: direct/aliased createExperiment / ApexExperiment calls;
- * 3. native scan: libdiscore experiment registry IDs;
- * 4. settings scan: experiment gates embedded in settings-search.bin.
- *
- * Experiment-like IDs that no strategy classifies are logged for review but
- * never persisted. This keeps experiments.json deterministic and avoids the
- * false-positive noise of a raw bundle-wide string search.
- */
 
 const log = logger.child({ module: "experiment-detector" });
 
 const MAX_DETECTED_EXPERIMENTS = 5_000;
-
-const SOURCE_PRIORITY: Record<ExperimentSource, number> = {
-  structural: 4,
-  call: 3,
-  native: 2,
-  settings: 1,
-};
-
-function candidateScore(candidate: DetectedExperiment): number {
-  return SOURCE_PRIORITY[candidate.source] * 1_000 + experimentRecordScore(candidate.record);
-}
-
-function mergeCandidate(detected: Map<string, DetectedExperiment>, candidate: DetectedExperiment): void {
-  const existing = detected.get(candidate.id);
-  if (!existing || candidateScore(candidate) > candidateScore(existing)) {
-    detected.set(candidate.id, candidate);
-  }
-}
 
 function buildFile(detected: Map<string, DetectedExperiment>): ExperimentsFile {
   const legacy: Record<string, ExperimentRecord> = {};
@@ -83,6 +51,11 @@ function countFile(file: ExperimentsFile): ExperimentCounts {
   return { legacy, apex, native, settings, total: legacy + apex + native + settings };
 }
 
+/**
+ * Detects experiment-shaped objects, calls to named experiment factories (with inline
+ * or variable-backed configs), libdiscore registry IDs, and settings-search gates.
+ * Unclassified IDs are reported for review and excluded from experiments.json.
+ */
 export async function detectExperiments(options: DetectionOptions): Promise<DetectionResult> {
   const files = await listSourceFiles(options.sourceDir);
   const detected = new Map<string, DetectedExperiment>();
@@ -104,15 +77,21 @@ export async function detectExperiments(options: DetectionOptions): Promise<Dete
       allIds.add(match[0]);
     }
 
-    for (const experiment of detectStructuralExperiments(text, relativePath)) mergeCandidate(detected, experiment);
-    for (const experiment of detectCallExperiments(text, relativePath)) mergeCandidate(detected, experiment);
-    for (const experiment of detectNativeExperiments(text, relativePath)) mergeCandidate(detected, experiment);
+    for (const experiment of detectStructuralExperiments(text, relativePath)) {
+      mergeCandidate(detected, experiment, "bundle");
+    }
+    for (const experiment of detectCallExperiments(text, relativePath)) {
+      mergeCandidate(detected, experiment, "bundle");
+    }
+    for (const experiment of detectNativeExperiments(text, relativePath)) {
+      mergeCandidate(detected, experiment, "bundle");
+    }
   }
 
   if (options.settingsSearchPath) {
     try {
       const settings = await detectSettingsExperiments(options.settingsSearchPath, "assets/data/settings-search.bin");
-      for (const experiment of settings) mergeCandidate(detected, experiment);
+      for (const experiment of settings) mergeCandidate(detected, experiment, "bundle");
     } catch (err) {
       log.warn(err, "Failed to scan settings-search.bin");
     }

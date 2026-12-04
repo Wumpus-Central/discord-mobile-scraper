@@ -1,20 +1,17 @@
 import type { ExperimentRecord } from "#src/utils/experiments.js";
-import { isLikelyExperimentId, parseObjectLiteralRecord, type ParsedObjectLiteral } from "./object-literal.js";
-import type { DetectedExperiment, ExperimentSource } from "./types.js";
+import { isLikelyExperimentId } from "./experiment-id.js";
+import { parseObjectLiteralRecord, type ParsedObjectLiteral } from "./object-literal.js";
+import type { DetectedExperiment } from "./types.js";
 
 function asString(value: unknown): string | null {
   return typeof value === "string" ? value : null;
 }
 
-export function experimentRecordScore(record: ExperimentRecord): number {
-  return (record["partial"] === true ? 0 : 10) + Object.keys(record).length;
-}
-
-export function buildDetectedExperiment(
+export function buildJsExperiment(
   literal: string,
   parsed: ParsedObjectLiteral,
   file: string,
-  source: ExperimentSource,
+  source: "structural" | "call",
 ): DetectedExperiment | null {
   const parsedRecord = parseObjectLiteralRecord(literal);
   const record: ExperimentRecord = parsedRecord ? { ...parsedRecord } : { ...parsed.values, partial: true };
