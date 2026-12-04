@@ -1,7 +1,8 @@
 import { readFile } from "node:fs/promises";
 
 import type { ExperimentRecord } from "#src/utils/experiments.js";
-import { EXPERIMENT_ID_RE, isLikelyExperimentId } from "./object-literal.js";
+import { mergeCandidate } from "./candidate-selection.js";
+import { EXPERIMENT_ID_RE, isLikelyExperimentId } from "./experiment-id.js";
 import type { DetectedExperiment } from "./types.js";
 
 const LABEL_LOOKBEHIND = 240;
@@ -34,7 +35,7 @@ export async function detectSettingsExperiments(filePath: string, relativeFile: 
     const label = extractLabel(text, match.index ?? 0);
     if (label) record.label = label;
 
-    detected.set(id, { id, category: "settings", source: "settings", record });
+    mergeCandidate(detected, { id, category: "settings", source: "settings", record }, "file");
   }
 
   return [...detected.values()];

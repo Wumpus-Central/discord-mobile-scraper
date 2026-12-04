@@ -1,5 +1,6 @@
 import type { ExperimentRecord } from "#src/utils/experiments.js";
-import { EXPERIMENT_ID_RE, isLikelyExperimentId } from "./object-literal.js";
+import { mergeCandidate } from "./candidate-selection.js";
+import { EXPERIMENT_ID_RE, isLikelyExperimentId } from "./experiment-id.js";
 import type { DetectedExperiment } from "./types.js";
 
 const LABEL_LOOKAHEAD = 2_000;
@@ -23,7 +24,7 @@ export function detectNativeExperiments(text: string, file: string): DetectedExp
     const record: ExperimentRecord = { name: id, source: "native", file };
     if (label) record.label = label;
 
-    detected.set(id, { id, category: "native", source: "native", record });
+    mergeCandidate(detected, { id, category: "native", source: "native", record }, "file");
   }
 
   return [...detected.values()];

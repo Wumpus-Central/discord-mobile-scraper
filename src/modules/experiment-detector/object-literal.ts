@@ -1,35 +1,16 @@
 /**
- * Bounded, side-effect-free scanners for decompiled experiment definitions.
+ * Bounded, side-effect-free scanners for decompiled JavaScript literals.
  *
  * The decompiler emits large and sometimes invalid JavaScript, so this module
  * deliberately avoids a full parser. It extracts balanced literals with a
  * small state machine and only then converts top-level keys / best-effort JSON.
  */
 
-export const EXPERIMENT_ID_RE = /20\d{2}-\d{2}[-_][A-Za-z0-9][A-Za-z0-9_-]*/g;
-
-const EXACT_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_LITERAL_LENGTH = 256 * 1024;
-const MAX_ENCLOSING_TRIES = 25;
 
 export interface ParsedObjectLiteral {
   keys: Set<string>;
   values: Record<string, unknown>;
-}
-
-export interface EnclosingExperiment {
-  literal: string;
-  parsed: ParsedObjectLiteral;
-}
-
-export function isLikelyExperimentId(id: string): boolean {
-  if (id.length < 8 || id.length > 96) return false;
-  if (!/^20\d{2}-\d{2}[-_][A-Za-z0-9][A-Za-z0-9_-]*$/.test(id)) return false;
-  if (EXACT_DATE_RE.test(id)) return false;
-  if (/T\d{2}|Z-\d{2}/.test(id)) return false;
-  if (/-campaign$|campaign-key|help-|utm_/i.test(id)) return false;
-
-  return true;
 }
 
 export function extractBalanced(
@@ -255,24 +236,4 @@ export function parseObjectLiteralRecord(literal: string): Record<string, unknow
   } catch {
     return null;
   }
-}
-
-export function findEnclosingExperimentObject(text: string, position: number): EnclosingExperiment | null {
-  let index = text.lastIndexOf("{", position);
-  let tries = 0;
-
-  while (index !== -1 && tries < MAX_ENCLOSING_TRIES) {
-    const literal = extractBalanced(text, index, "{", "}");
-    if (literal && index + literal.length > position) {
-      const parsed = parseObjectLiteral(literal);
-      const hasConfig =
-        parsed.keys.has("defaultConfig") || parsed.keys.has("variations") || parsed.keys.has("treatments");
-      if (parsed.keys.has("kind") && hasConfig) return { literal, parsed };
-    }
-
-    index = text.lastIndexOf("{", index - 1);
-    tries++;
-  }
-
-  return null;
 }
